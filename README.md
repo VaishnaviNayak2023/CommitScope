@@ -257,9 +257,10 @@ The integration suite downloads a MongoDB binary on first run through `mongodb-m
 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs on every push to `main` and on pull requests:
 
 1. `npm ci`
-2. `npm run typecheck`
-3. `npm run test`
-4. `npm run build`
+2. `npm audit --audit-level=high`
+3. `npm run typecheck`
+4. `npm run test`
+5. `npm run build`
 
 The MongoDB binary used by the integration tests is cached between runs.
 
