@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Public GitHub data only. Account pages require sign-in and are not indexed.
+Disallow: /saved
+Disallow: /settings

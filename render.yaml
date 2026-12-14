@@ -1,0 +1,32 @@
+# Render blueprint for the GitHub Profile Analyzer API.
+#
+# This is an npm-workspaces monorepo, so the build and start commands run from
+# the repository root and target the `backend` workspace. The React frontend is
+# deployed separately as a static site (Vercel/Netlify/Cloudflare Pages).
+#
+# Secrets marked `sync: false` must be provided in the Render dashboard.
+services:
+  - type: web
+    name: github-profile-analyzer-api
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install --include=dev && npm run build -w backend
+    startCommand: npm start -w backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: LOG_LEVEL
+        value: info

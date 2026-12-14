@@ -1,0 +1,236 @@
+import type { GithubEvent, GithubRateLimit, GithubRepo } from './github.js';
+
+export interface RepositoryView {
+  id: number;
+  name: string;
+  fullName: string;
+  description: string | null;
+  htmlUrl: string;
+  homepage: string | null;
+  language: string | null;
+  stars: number;
+  forks: number;
+  openIssues: number;
+  watchers: number;
+  sizeKb: number;
+  createdAt: string;
+  updatedAt: string;
+  pushedAt: string | null;
+  defaultBranch: string;
+  archived: boolean;
+  fork: boolean;
+  topics: string[];
+  license: string | null;
+  owner: { login: string; avatarUrl: string; htmlUrl: string };
+}
+
+export interface EventView {
+  id: string;
+  type: string;
+  category: string;
+  repo: string;
+  repoUrl: string;
+  detail: string;
+  createdAt: string;
+}
+
+export interface EventTypeCount {
+  type: string;
+  label: string;
+  count: number;
+}
+
+export interface ActivityAnalysis {
+  windowDays: number;
+  totalEvents: number;
+  byType: EventTypeCount[];
+  pushes: number;
+  pullRequests: number;
+  issues: number;
+  repositoryCreations: number;
+  watches: number;
+  forks: number;
+  releases: number;
+  otherEvents: number;
+  commitsPushedLast30Days: number;
+  activeDaysLast30: number;
+  activeDaysLast90: number;
+  eventsLast7Days: number;
+  lastEventAt: string | null;
+  mostActiveDay: { date: string; count: number } | null;
+  byDay: Array<{ date: string; count: number }>;
+  recentEvents: EventView[];
+  note: string;
+  limitations: string[];
+}
+
+export interface LanguageStat {
+  language: string;
+  bytes: number;
+  percentage: number;
+  repositories: number;
+  repositoryPercentage: number;
+}
+
+export interface LanguageAnalysis {
+  totalBytes: number;
+  languages: LanguageStat[];
+  byBytes: LanguageStat[];
+  byRepositoryCount: LanguageStat[];
+  primaryLanguage: string | null;
+  repositoriesAnalyzed: number;
+  repositoriesSkipped: number;
+  partial: boolean;
+  warnings: string[];
+  diversity: {
+    distinctLanguages: number;
+    normalizedEntropy: number;
+    level: 'Low' | 'Moderate' | 'High' | 'Very high';
+  };
+  methodologyNote: string;
+}
+
+export interface RepositorySummary {
+  total: number;
+  originals: number;
+  forks: number;
+  archived: number;
+  activeLast30Days: number;
+  activeLast90Days: number;
+  updatedLast180Days: number;
+  originalActiveRatio: number;
+  totalStars: number;
+  totalForks: number;
+  totalOpenIssues: number;
+  totalSizeKb: number;
+  averageStarsPerOriginal: number;
+  averageForksPerOriginal: number;
+  mostStarred: RepositoryView | null;
+  mostForked: RepositoryView | null;
+  recentlyUpdated: RepositoryView | null;
+}
+
+export interface ScoreComponent {
+  key: string;
+  label: string;
+  score: number;
+  max: number;
+  description: string;
+  evidence: string;
+}
+
+export type ScoreConfidence = 'high' | 'medium' | 'insufficient';
+
+export interface ActivityScore {
+  score: number;
+  grade: 'Excellent' | 'Strong' | 'Moderate' | 'Developing' | 'Early';
+  band: string;
+  confidence: ScoreConfidence;
+  confidenceLabel: string;
+  components: ScoreComponent[];
+  notes: string[];
+  methodology: {
+    version: string;
+    summary: string;
+    weights: Array<{ key: string; label: string; max: number }>;
+  };
+}
+
+export interface ProfileView {
+  login: string;
+  id: number;
+  name: string | null;
+  avatarUrl: string;
+  bio: string | null;
+  location: string | null;
+  company: string | null;
+  blog: string | null;
+  twitterUsername: string | null;
+  htmlUrl: string;
+  publicRepos: number;
+  publicGists: number;
+  followers: number;
+  following: number;
+  createdAt: string;
+  updatedAt: string;
+  accountAge: AccountAge;
+  completeness: ProfileCompleteness;
+}
+
+export interface Insight {
+  key: string;
+  title: string;
+  description: string;
+  tone: 'positive' | 'neutral' | 'caution';
+}
+
+export interface AccountAge {
+  createdAt: string;
+  totalDays: number;
+  years: number;
+  months: number;
+  days: number;
+  label: string;
+}
+
+export interface ProfileCompleteness {
+  percentage: number;
+  filled: number;
+  total: number;
+  missing: string[];
+}
+
+export interface AnalyticsResult {
+  username: string;
+  generatedAt: string;
+  repositories: RepositorySummary;
+  languages: LanguageAnalysis;
+  activity: ActivityAnalysis;
+  score: ActivityScore;
+  insights: Insight[];
+  topRepositories: RepositoryView[];
+  topByEngagement: RepositoryView[];
+  limitations: string[];
+}
+
+export interface CompareUser {
+  username: string;
+  profile: {
+    login: string;
+    name: string | null;
+    avatarUrl: string;
+    htmlUrl: string;
+    bio: string | null;
+    location: string | null;
+    company: string | null;
+    followers: number;
+    following: number;
+    publicRepos: number;
+    createdAt: string;
+  };
+  accountAge: AccountAge;
+  totalStars: number;
+  totalForks: number;
+  originalRepositories: number;
+  totalRepositories: number;
+  score: ActivityScore;
+  languages: LanguageStat[];
+  topRepositories: RepositoryView[];
+  activity: { eventsLast30Days: number; activeDaysLast30: number; totalEvents: number };
+}
+
+export interface CompareResult {
+  user1: CompareUser;
+  user2: CompareUser;
+  generatedAt: string;
+  note: string;
+}
+
+export interface DashboardMeta {
+  repositoriesTruncated: boolean;
+  languagesPartial: boolean;
+  githubTokenConfigured: boolean;
+  rateLimit: GithubRateLimit | null;
+}
+
+export type { GithubEvent, GithubRepo };
