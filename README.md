@@ -251,6 +251,17 @@ Verified in this workspace:
 
 The integration suite downloads a MongoDB binary on first run through `mongodb-memory-server`; subsequent runs use the local cache.
 
+### Continuous integration
+
+[`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs on every push to `main` and on pull requests:
+
+1. `npm ci`
+2. `npm run typecheck`
+3. `npm run test`
+4. `npm run build`
+
+The MongoDB binary used by the integration tests is cached between runs.
+
 ---
 
 ## API summary
@@ -294,3 +305,9 @@ A starting Render blueprint is included at [`render.yaml`](./render.yaml), and [
 ## Project report
 
 [PROJECT_REPORT.md](./PROJECT_REPORT.md) covers the problem statement, architecture, module mapping, algorithms, security decisions, verification evidence, limitations, and future work.
+
+---
+
+## License
+
+Released under the [MIT License](./LICENSE).
