@@ -85,7 +85,7 @@ export async function getUserById(userId: string): Promise<PublicUser> {
 
 export async function updateUserName(userId: string, name: string): Promise<PublicUser> {
   assertDatabaseAvailable();
-  const user = await User.findByIdAndUpdate(userId, { name }, { new: true, runValidators: true });
+  const user = await User.findByIdAndUpdate(userId, { name }, { returnDocument: 'after', runValidators: true });
   if (!user) throw ApiError.unauthorized('Your session is no longer valid. Please sign in again.');
   return toPublicUser(user);
 }

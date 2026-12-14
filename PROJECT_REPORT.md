@@ -253,6 +253,7 @@ Missing activity produces a **caution** insight stating that no activity has bee
 npm run typecheck   # backend + frontend pass
 npm run build       # backend tsc + frontend Vite production build pass
 npm test            # backend + frontend suites pass
+npm audit           # 0 vulnerabilities across the dependency tree
 ```
 
 The frontend production build code-splits route pages and UI dependencies. A chunk-size warning may appear for the shared vendor bundle; it does not block deployment.
@@ -271,7 +272,7 @@ Critical journeys were exercised in a real Chromium session against the running 
 - auth failure surfaced as an explicit database-unavailable message,
 - custom 404 route.
 
-Lighthouse on the profile page reported **100 Accessibility, 100 Best Practices, 100 SEO** after fixing contrast, definition-list markup, accessible-name mismatches, and serving `robots.txt`.
+Lighthouse on the home, profile, repositories, languages, activity, compare, login, and 404 pages reported **100 Accessibility, 100 Best Practices, 100 SEO** in both light and dark themes, after fixing contrast ratios, definition-list markup, heading order, decorative chart semantics, accessible-name mismatches, and serving `robots.txt`.
 
 ### 8.4 Live API verification
 

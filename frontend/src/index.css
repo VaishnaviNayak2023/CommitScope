@@ -16,13 +16,13 @@
     --secondary-foreground: 224 30% 18%;
     --muted: 220 20% 95%;
     --muted-foreground: 220 10% 42%;
-    --accent: 217 85% 56%;
+    --accent: 217 85% 44%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 72% 50%;
     --destructive-foreground: 0 0% 100%;
-    --success: 158 74% 36%;
+    --success: 158 74% 25%;
     --success-foreground: 0 0% 100%;
-    --warning: 35 92% 45%;
+    --warning: 35 92% 29%;
     --warning-foreground: 0 0% 100%;
     --border: 220 20% 88%;
     --input: 220 20% 88%;

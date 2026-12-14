@@ -279,8 +279,8 @@ export function Compare() {
       ) : (
         <>
           <div className="grid gap-4 lg:grid-cols-2">
-            <UserColumn user={comparison.data.user1} accent="text-violet-400" />
-            <UserColumn user={comparison.data.user2} accent="text-blue-400" />
+            <UserColumn user={comparison.data.user1} accent="text-violet-700 dark:text-violet-400" />
+            <UserColumn user={comparison.data.user2} accent="text-blue-700 dark:text-blue-400" />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">

@@ -85,7 +85,7 @@ export async function saveProfile(userId: string, githubUsername: string): Promi
   const entry = await SavedProfile.findOneAndUpdate(
     { userId, githubUsername },
     { $setOnInsert: { userId, githubUsername, savedAt: new Date() } },
-    { new: true, upsert: true },
+    { returnDocument: 'after', upsert: true },
   );
 
   return {

@@ -80,7 +80,7 @@ CommitScope/
 
 ## Prerequisites
 
-- **Node.js 20 or newer** (verified on Node 24)
+- **Node.js 20.19 or newer** (verified on Node 24)
 - **npm 10 or newer**
 - Optional: **MongoDB** (local or Atlas) for accounts, saved profiles, and search history
 - Optional but strongly recommended: a **GitHub personal access token** with public read-only access
@@ -247,7 +247,8 @@ Verified in this workspace:
 
 - **Backend:** 101 tests across 8 files — scoring, analytics, validators, GitHub service (mocked Axios client), cache/mappers, PDF/CSV reports, database-unavailable behavior, and full auth/account integration against `mongodb-memory-server`.
 - **Frontend:** 27 tests across 2 files — formatting utilities, search validation/routing, and core UI components.
-- **Browser verification:** key routes (search, dashboard, repositories, languages, activity, compare, auth redirects, 404) were exercised in a real Chromium session against the live API; Lighthouse scored **100 accessibility, 100 best practices, 100 SEO** on the profile page.
+- **Browser verification:** key routes (search, dashboard, repositories, languages, activity, compare, auth redirects, 404) were exercised in a real Chromium session against the live API; Lighthouse scored **100 accessibility, 100 best practices, 100 SEO** on the home, profile, repositories, languages, activity, compare, login, and 404 pages in both light and dark themes.
+- **Dependency audit:** `npm audit` reports **0 vulnerabilities** across the full dependency tree after upgrading Mongoose 9, React Router 7, Zod 4, and Vitest 5.
 
 The integration suite downloads a MongoDB binary on first run through `mongodb-memory-server`; subsequent runs use the local cache.
 

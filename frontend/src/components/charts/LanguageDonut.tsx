@@ -70,7 +70,10 @@ export function LanguageDonut({
 
   return (
     <div>
-      <div className="relative" style={{ height }} role="img" aria-label={`Language byte distribution. ${primary?.name ?? 'No language'} leads with ${formatPercent(primary?.percentage ?? 0)}.`}>
+      <p className="sr-only">
+        {`Language byte distribution. ${primary?.name ?? 'No language'} leads with ${formatPercent(primary?.percentage ?? 0)} of ${formatBytes(totalBytes)} analyzed bytes. The legend lists every language with its share.`}
+      </p>
+      <div className="relative" style={{ height }} ref={(node) => { if (node) node.inert = true; }}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie

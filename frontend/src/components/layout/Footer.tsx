@@ -28,7 +28,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">Product</h3>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">Product</h2>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link to="/" className="transition-colors hover:text-foreground">
@@ -54,7 +54,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">Resources</h3>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">Resources</h2>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li>
                 <a
@@ -100,7 +100,7 @@ export function Footer() {
           </div>
 
           <div id="limitations">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">Data notes</h3>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">Data notes</h2>
             <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
               <li>Public repositories only.</li>
               <li>Recent events are a limited feed, not a contribution calendar.</li>
