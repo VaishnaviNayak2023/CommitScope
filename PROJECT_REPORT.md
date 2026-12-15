@@ -93,7 +93,7 @@ Existing "GitHub score" tools often hide their formula or reward raw repository 
 1. The frontend calls `GET /api/github/:username/dashboard`.
 2. The controller validates the username and calls `analyzeUser`.
 3. `GithubService` fetches the profile, up to three repository pages, and public events concurrently.
-4. Repository languages are fetched for up to 40 relevant original, non-archived repositories with bounded concurrency.
+4. Repository languages are fetched for up to 40 relevant original, non-archived repositories (12 without a GitHub token, to conserve the shared quota) with bounded concurrency.
 5. `analytics.service.ts` computes repository summary, language distribution, activity analysis, and score input.
 6. `scoring.service.ts` produces the 0–100 score with evidence and confidence.
 7. Insights and limitations are generated from the same result.
@@ -132,7 +132,7 @@ Built from GitHub's per-repository language byte maps:
 - **Byte share**: `language bytes / total bytes` — how much code volume the language represents.
 - **Repository share**: `repositories containing language / analyzed repositories` — how broadly the language is used.
 - Normalized entropy (0–100) describes spread across languages, not expertise.
-- Up to 40 relevant original, non-archived repositories are sampled; partial results are marked.
+- Up to 40 relevant original, non-archived repositories are sampled (12 without a GitHub token); partial results are marked.
 
 ### 5.3 Public activity
 
@@ -230,7 +230,7 @@ Missing activity produces a **caution** insight stating that no activity has bee
 
 ### 8.1 Automated tests
 
-**Backend — 133 tests / 14 files**
+**Backend — 134 tests / 14 files**
 
 - `scoring.test.ts` — log scaling, caps, confidence, repository-volume resistance, fork exclusion.
 - `analytics.test.ts` — account age, completeness, totals, language distribution, repository summary, activity analysis, insights, full analytics build.
@@ -263,7 +263,7 @@ Missing activity produces a **caution** insight stating that no activity has bee
 ```bash
 npm run typecheck   # backend + frontend pass
 npm run build       # backend tsc + frontend Vite production build pass
-npm test            # backend (133) + frontend (31) suites pass
+npm test            # backend (134) + frontend (31) suites pass
 npm run test:e2e    # 8 Playwright browser tests pass (boots dev servers)
 npm audit           # 0 vulnerabilities across the dependency tree
 ```
@@ -308,7 +308,7 @@ Scores and activity counts are live and change over time; the verification focus
 
 1. GitHub's public events API is a recent, limited feed (at most 300 events, typically about 90 days). It is not a full contribution graph.
 2. Private repository activity is invisible.
-3. Analysis covers at most 300 recently updated public repositories and up to 40 language samples.
+3. Analysis covers at most 300 recently updated public repositories and up to 40 language samples (12 without a GitHub token).
 4. Language byte counts include vendored, generated, and documentation files as reported by GitHub.
 5. Stars and forks are cumulative and influenced by non-code factors.
 6. Accounts and history require MongoDB; without it those endpoints return `503`.

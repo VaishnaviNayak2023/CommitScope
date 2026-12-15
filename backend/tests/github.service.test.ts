@@ -217,6 +217,22 @@ describe('GithubService.getLanguagesForRepositories', () => {
     expect(get).toHaveBeenCalledTimes(3);
   });
 
+  it('defaults to a smaller sample cap without a GitHub token (quota conservation)', async () => {
+    const many = Array.from({ length: 20 }, (_, index) =>
+      makeRepo({ id: 200 + index, name: `repo-${index}`, full_name: `octocat/repo-${index}` }),
+    );
+    const get = vi.fn().mockResolvedValue(response({ TypeScript: 1 }));
+    const service = createService(get);
+
+    const result = await service.getLanguagesForRepositories('octocat', many);
+
+    // Test env has no GITHUB_TOKEN: cap is the anonymous limit (12), and the
+    // reduction is disclosed as a warning.
+    expect(result.reposConsidered).toBeLessThan(many.length);
+    expect(result.reposConsidered).toBe(12);
+    expect(result.warnings.some((warning) => warning.includes('capped at 12'))).toBe(true);
+  });
+
   it('propagates a rate limit failure when no language data was collected', async () => {
     const get = vi.fn().mockRejectedValue({
       isAxiosError: true,

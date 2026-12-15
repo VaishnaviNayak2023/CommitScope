@@ -760,7 +760,7 @@ Cache behavior:
 ## 8. Data limitations
 
 - At most 300 recently updated public repositories are analyzed.
-- At most 40 relevant original, non-archived repositories are sampled for language bytes.
+- At most 40 relevant original, non-archived repositories are sampled for language bytes (12 when the server has no `GITHUB_TOKEN`, with a warning in the response).
 - Forked repositories are excluded from language, activity, and maintenance metrics.
 - The public events feed is limited and may be empty; private activity is not visible.
 - Counts can differ from GitHub profile pages because of sampling and recency.

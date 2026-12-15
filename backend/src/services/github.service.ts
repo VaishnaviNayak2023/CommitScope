@@ -45,6 +45,9 @@ const CACHE_TTL = {
   events: 2 * 60_000,
 };
 
+export const LANGUAGE_SAMPLE_LIMIT = 40;
+export const LANGUAGE_SAMPLE_LIMIT_ANONYMOUS = 12;
+
 type GithubErrorPayload = { message?: string };
 
 function rateLimitFromHeaders(headers: Record<string, unknown>): GithubRateLimit | null {
@@ -314,19 +317,29 @@ export class GithubService {
   async getLanguagesForRepositories(
     username: string,
     repositories: GithubRepo[],
-    maxRepos = 40,
+    maxRepos?: number,
   ): Promise<LanguageFetchResult> {
-    const candidates = repositories
-      .filter((repo) => !repo.fork && !repo.archived)
+    // Without a token, GitHub allows ~60 requests/hour per IP (shared egress
+    // IPs on free hosting are exhausted by other tenants), so conserve quota
+    // by sampling fewer repositories unless the caller overrides the cap.
+    const effectiveLimit =
+      maxRepos ?? (env.githubConfigured ? LANGUAGE_SAMPLE_LIMIT : LANGUAGE_SAMPLE_LIMIT_ANONYMOUS);
+    const eligible = repositories.filter((repo) => !repo.fork && !repo.archived);
+    const candidates = [...eligible]
       .sort((a, b) => {
         const aScore = a.stargazers_count * 3 + a.forks_count * 2 + Date.parse(a.pushed_at ?? a.updated_at);
         const bScore = b.stargazers_count * 3 + b.forks_count * 2 + Date.parse(b.pushed_at ?? b.updated_at);
         return bScore - aScore;
       })
-      .slice(0, maxRepos);
+      .slice(0, effectiveLimit);
 
     const results: RepoLanguagesResult[] = [];
     const warnings: string[] = [];
+    if (!env.githubConfigured && eligible.length > effectiveLimit) {
+      warnings.push(
+        `Without a GitHub token, language sampling is capped at ${effectiveLimit} repositories to conserve the shared API quota.`,
+      );
+    }
     let skipped = 0;
     let rateLimitError: ApiError | null = null;
     const concurrency = 6;

@@ -249,7 +249,7 @@ The score is intentionally **not** a repository-count leaderboard. Every compone
 ## Data sources and honest limitations
 
 - Analysis covers at most **300 recently updated public repositories** (3 pages × 100).
-- Language bytes are sampled from up to **40 of the most relevant original, non-archived repositories** to protect GitHub rate limits.
+- Language bytes are sampled from up to **40 of the most relevant original, non-archived repositories** (12 when no `GITHUB_TOKEN` is configured, to conserve the shared unauthenticated quota; the reduction is disclosed in the response warnings) to protect GitHub rate limits.
 - GitHub's public events API exposes a limited recent feed (at most 300 events, typically about 90 days). It is **not** a complete contribution history and excludes private activity.
 - No private, inferred, estimated, or fabricated data is used. Empty feeds are shown as unavailable — not as proof of inactivity.
 - Stars and forks are cumulative community signals influenced by factors unrelated to code quality.
@@ -265,7 +265,7 @@ npm test
 
 Verified in this workspace:
 
-- **Backend:** 133 tests across 14 files — scoring, analytics, validators, GitHub REST service (mocked Axios client), memory/Redis caches, GraphQL contribution mapping, GitHub OAuth (state, token exchange, identity), organizations, immutable snapshots, PDF/CSV reports, database-unavailable behavior, and full auth/account + GitHub-identity integration against `mongodb-memory-server`.
+- **Backend:** 134 tests across 14 files — scoring, analytics, validators, GitHub REST service (mocked Axios client), memory/Redis caches, GraphQL contribution mapping, GitHub OAuth (state, token exchange, identity), organizations, immutable snapshots, PDF/CSV reports, database-unavailable behavior, and full auth/account + GitHub-identity integration against `mongodb-memory-server`.
 - **Frontend:** 31 tests across 3 files — formatting utilities, search validation/routing, core UI components, and i18n (locale parity, switching, persistence).
 - **E2E:** 8 Playwright browser tests — home validation, dashboard + snapshot creation, organization flow, snapshot page, language switching, compare, 404, and real backend health (API calls are fixture-mocked for determinism). Run with `npm run test:e2e`.
 - **Browser verification:** key routes (search, dashboard, repositories, languages, activity, compare, auth redirects, 404) were exercised in a real Chromium session against the live API; Lighthouse scored **100 accessibility, 100 best practices, 100 SEO** on the home, profile, repositories, languages, activity, compare, login, and 404 pages in both light and dark themes.
