@@ -334,7 +334,13 @@ The server handles `SIGTERM` and `SIGINT`:
 
 ## 14. Publishing this repository and deploying
 
-The canonical remote for this project is <https://github.com/VaishnaviNayak2023/CommitScope.git>. From a fresh clone:
+**Live deployment (deployed 2026-12-15):**
+
+- Frontend: <https://commitscope-web.vercel.app> (Vercel project `commitscope-web`, root directory `frontend`, production env `VITE_API_BASE_URL=https://commitscope-api.onrender.com/api`)
+- Backend: <https://commitscope-api.onrender.com> (Render web service `commitscope-api`, auto-deploy on `main`, `FRONTEND_URL=https://commitscope-web.vercel.app`, `NODE_ENV=production`, JWT secret set)
+- Repository: <https://github.com/VaishnaviNayak2023/CommitScope.git> — pushes to `main` auto-deploy both services and run CI.
+
+Optional activations (enter real values in the Render dashboard; the app degrades gracefully without them): `MONGODB_URI` (Atlas — accounts/persistent snapshots), `GITHUB_TOKEN` (GitHub quota + GraphQL), `REDIS_URL`, `GITHUB_OAUTH_CLIENT_ID/SECRET`. Until `GITHUB_TOKEN` is set, analysis runs on the shared unauthenticated GitHub quota and can return `429 GITHUB_RATE_LIMITED`.
 
 ```bash
 git remote add origin https://github.com/VaishnaviNayak2023/CommitScope.git
