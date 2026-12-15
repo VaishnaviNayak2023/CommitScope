@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
-import { analyzeUser } from '../services/analysis.service.js';
+import { analyzeOrganization, analyzeUser, buildDashboardData } from '../services/analysis.service.js';
 import { buildCompareUser } from '../services/analytics.service.js';
 import { recordSearch } from '../services/user.service.js';
 import { logger } from '../utils/logger.js';
@@ -156,27 +156,58 @@ export const getDashboard = asyncHandler(async (req: Request, res: Response) => 
     }
   }
 
-  const recentRepositories = [...bundle.repositories]
-    .sort((a, b) => Date.parse(b.pushedAt ?? b.updatedAt) - Date.parse(a.pushedAt ?? a.updatedAt))
-    .slice(0, 6);
+  sendSuccess(res, buildDashboardData(bundle));
+});
+
+export const getContributions = asyncHandler(async (req: Request, res: Response) => {
+  const bundle = await analyzeUser(usernameFrom(req));
+  sendSuccess(res, {
+    username: bundle.profileView.login,
+    contributions: bundle.contributions,
+    generatedAt: bundle.analytics.generatedAt,
+  });
+});
+
+function orgFrom(req: Request): string {
+  return String(req.params.org).toLowerCase();
+}
+
+export const getOrganizationDashboard = asyncHandler(async (req: Request, res: Response) => {
+  const bundle = await analyzeOrganization(orgFrom(req));
+  const dashboard = buildDashboardData(bundle);
 
   sendSuccess(res, {
-    profile: bundle.profileView,
-    statistics: {
-      followers: bundle.profileView.followers,
-      following: bundle.profileView.following,
-      publicRepos: bundle.profileView.publicRepos,
-      ...bundle.analytics.repositories,
+    ...dashboard,
+    profile: {
+      ...dashboard.profile,
+      type: bundle.organization.type ?? 'Organization',
     },
-    score: bundle.analytics.score,
-    insights: bundle.analytics.insights,
-    languages: bundle.analytics.languages,
-    activity: bundle.analytics.activity,
-    topRepositories: bundle.analytics.topRepositories,
-    recentRepositories,
-    limitations: bundle.analytics.limitations,
+    members: bundle.members.map((member) => ({
+      login: member.login,
+      id: member.id,
+      avatarUrl: member.avatar_url,
+      htmlUrl: member.html_url,
+      type: member.type ?? null,
+    })),
+    memberCount: bundle.members.length,
+    memberWarning: bundle.memberWarning,
+  });
+});
+
+export const getOrganizationMembers = asyncHandler(async (req: Request, res: Response) => {
+  const bundle = await analyzeOrganization(orgFrom(req));
+  sendSuccess(res, {
+    organization: bundle.profileView.login,
+    members: bundle.members.map((member) => ({
+      login: member.login,
+      id: member.id,
+      avatarUrl: member.avatar_url,
+      htmlUrl: member.html_url,
+      type: member.type ?? null,
+    })),
+    memberCount: bundle.members.length,
+    memberWarning: bundle.memberWarning,
     generatedAt: bundle.analytics.generatedAt,
-    meta: bundle.meta,
   });
 });
 

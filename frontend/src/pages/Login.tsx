@@ -1,14 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/common/button';
 import { Card } from '@/components/common/card';
+import { GithubOAuthButton } from '@/components/common/github-oauth-button';
 import { Input } from '@/components/common/input';
 import { Label } from '@/components/common/label';
+import { useLanguage } from '@/i18n/LanguageContext';
 import { getApiErrorMessage } from '@/services/api';
 
 const schema = z.object({
@@ -20,8 +22,11 @@ type FormValues = z.infer<typeof schema>;
 
 export function Login() {
   const { login, isLoggingIn } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const oauthError = searchParams.get('oauthError');
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
   const {
@@ -50,15 +55,19 @@ export function Login() {
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <LogIn className="h-5 w-5" />
         </span>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight">Welcome back</h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          Sign in to save profiles and keep a search history. Public analysis never requires an account.
-        </p>
+        <h1 className="mt-4 text-2xl font-bold tracking-tight">{t('auth.welcomeBack')}</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t('auth.signInSubtitle')}</p>
       </div>
+
+      {oauthError ? (
+        <p className="mb-4 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">
+          {oauthError === 'invalid_state' ? t('auth.oauthInvalidState') : t('auth.oauthFailed')}
+        </p>
+      ) : null}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('auth.email')}</Label>
           <Input
             id="email"
             type="email"
@@ -71,7 +80,7 @@ export function Login() {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t('auth.password')}</Label>
           <Input
             id="password"
             type="password"
@@ -91,14 +100,16 @@ export function Login() {
 
         <Button type="submit" variant="gradient" className="w-full" disabled={isLoggingIn}>
           {isLoggingIn ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
-          {isLoggingIn ? 'Signing in…' : 'Sign in'}
+          {isLoggingIn ? t('auth.signingIn') : t('auth.signIn')}
         </Button>
       </form>
 
+      <GithubOAuthButton />
+
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        No account yet?{' '}
+        {t('auth.noAccount')}{' '}
         <Link to="/register" className="font-medium text-primary hover:underline">
-          Create one
+          {t('auth.createOne')}
         </Link>
       </p>
     </Card>

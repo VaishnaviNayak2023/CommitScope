@@ -7,8 +7,10 @@ import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/common/button';
 import { Card } from '@/components/common/card';
+import { GithubOAuthButton } from '@/components/common/github-oauth-button';
 import { Input } from '@/components/common/input';
 import { Label } from '@/components/common/label';
+import { useLanguage } from '@/i18n/LanguageContext';
 import { getApiErrorMessage } from '@/services/api';
 
 const schema = z
@@ -32,6 +34,7 @@ type FormValues = z.infer<typeof schema>;
 
 export function Register() {
   const { register: registerUser, isRegistering } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const {
@@ -60,10 +63,8 @@ export function Register() {
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <UserPlus className="h-5 w-5" />
         </span>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight">Create your account</h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          Optional and free. Save profiles, revisit searches and manage exports.
-        </p>
+        <h1 className="mt-4 text-2xl font-bold tracking-tight">{t('auth.createAccountTitle')}</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t('auth.createAccountSubtitle')}</p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -134,14 +135,16 @@ export function Register() {
 
         <Button type="submit" variant="gradient" className="w-full" disabled={isRegistering}>
           {isRegistering ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-          {isRegistering ? 'Creating account…' : 'Create account'}
+          {isRegistering ? t('auth.creatingAccount') : t('auth.createAccountCta')}
         </Button>
       </form>
 
+      <GithubOAuthButton />
+
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        Already have an account?{' '}
+        {t('auth.haveAccount')}{' '}
         <Link to="/login" className="font-medium text-primary hover:underline">
-          Sign in
+          {t('auth.signIn')}
         </Link>
       </p>
     </Card>

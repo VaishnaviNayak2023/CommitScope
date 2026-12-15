@@ -102,7 +102,7 @@ Existing "GitHub score" tools often hide their formula or reward raw repository 
 
 ### Caching and upstream protection
 
-- In-process TTL cache: profile 5 min, repositories 5 min, languages 60 min, events 2 min.
+- In-process TTL cache: profile 5 min, repositories 5 min, languages 60 min, events 2 min. With `REDIS_URL` set, a hybrid store writes through to Redis (shared across instances/restarts) and reads through on memory misses, falling back to memory on any Redis failure.
 - ETag revalidation with `If-None-Match` for GitHub GETs.
 - Single-flight de-duplication: concurrent identical requests share one upstream promise.
 - Retries for transient network/5xx failures (up to 3 attempts).
@@ -230,7 +230,7 @@ Missing activity produces a **caution** insight stating that no activity has bee
 
 ### 8.1 Automated tests
 
-**Backend — 101 tests / 8 files**
+**Backend — 133 tests / 14 files**
 
 - `scoring.test.ts` — log scaling, caps, confidence, repository-volume resistance, fork exclusion.
 - `analytics.test.ts` — account age, completeness, totals, language distribution, repository summary, activity analysis, insights, full analytics build.
@@ -240,19 +240,31 @@ Missing activity produces a **caution** insight stating that no activity has bee
 - `report.test.ts` — CSV header/rows/quoting/formula neutralization; PDF magic bytes and empty-data rendering.
 - `database-unavailable.test.ts` — health, redirects, 404s, validation, auth requirements, `503 DATABASE_UNAVAILABLE`.
 - `auth.integration.test.ts` — real MongoDB via `mongodb-memory-server`: registration, duplicate protection, bcrypt storage, login, cookies, logout, profile update, password change, saved profiles, history, database health.
+- `cache-store.test.ts` — in-memory async store, Redis write-through/read-through with a fake client, Redis-outage fallback, clear semantics.
+- `graphql.test.ts` — contributions mapping (calendar active-day sums), token-gated availability, request shape, graceful degradation.
+- `github-oauth.test.ts` — authorize URL, signed state round-trip/tampering, token exchange, verified-email identity selection.
+- `github-oauth.integration.test.ts` — GitHub identity creation, repeat sign-in, verified-email linking, password-change guard for OAuth-only accounts.
+- `organization.test.ts` — organization profile assertion, `/orgs/:org` + members endpoints, 404 mapping.
+- `snapshots.test.ts` — snapshot id generation, immutability (mutating returned data never affects the stored copy), API validation.
 
-**Frontend — 27 tests / 2 files**
+**Frontend — 31 tests / 3 files**
 
 - Formatting, username validation, language colors, timestamps, pluralization.
 - Search form validation/routing.
 - Score gauge, empty state, and badge rendering.
+- `i18n.test.tsx` — locale key parity, empty-value checks, interpolation, provider switching + persistence.
+
+**E2E — 8 Playwright browser tests (`e2e/app.spec.ts`)**
+
+- Home validation, dashboard render + snapshot creation, organization search → dashboard with members, frozen snapshot page, language switching, compare page, 404 page, and a real backend health check. Browser API calls are fixture-mocked for determinism; the servers and UI are real.
 
 ### 8.2 Build verification
 
 ```bash
 npm run typecheck   # backend + frontend pass
 npm run build       # backend tsc + frontend Vite production build pass
-npm test            # backend + frontend suites pass
+npm test            # backend (133) + frontend (31) suites pass
+npm run test:e2e    # 8 Playwright browser tests pass (boots dev servers)
 npm audit           # 0 vulnerabilities across the dependency tree
 ```
 
@@ -302,18 +314,24 @@ Scores and activity counts are live and change over time; the verification focus
 6. Accounts and history require MongoDB; without it those endpoints return `503`.
 7. Unauthenticated GitHub access is limited to roughly 60 requests per hour.
 8. The score is a public-signal summary, not an objective developer rating.
+9. Snapshots persist in MongoDB when connected; without a database they live in process memory and are lost on restart (the API reports `persistent: false`).
+10. GraphQL contributions cover roughly the last year visible to the configured token and require `GITHUB_TOKEN`.
 
 ---
 
-## 10. Future work
+## 10. Completed extensions (formerly future work)
 
-- OAuth sign-in with GitHub to increase rate limits and optionally analyze authenticated public data.
-- Background refresh and persistent Redis cache for multi-instance deployments.
-- More granular contribution analysis from the GitHub GraphQL API when authorized.
-- Organization and team dashboards.
-- Shareable immutable report snapshots with explicit generation timestamps.
-- Internationalization and additional accessibility audits.
-- End-to-end browser tests for critical journeys.
+All items previously listed as future work are now implemented:
+
+- **OAuth sign-in with GitHub** — optional, config-gated (`GITHUB_OAUTH_CLIENT_ID/SECRET`). Signed short-lived `state` (JWT + httpOnly cookie), code exchange, primary verified-email selection, account creation/linking by GitHub id or verified email. OAuth-only accounts have no local password; password change is rejected with guidance. The UI button appears only when `GET /api/auth/github/status` reports configured.
+- **Persistent Redis cache** — `createCacheStore` selects a Redis write-through/read-through hybrid cache when `REDIS_URL` is set (memory-first, Redis on miss, registry-tracked clear), and silently falls back to memory when Redis is unreachable. ETag revalidation against GitHub continues to apply.
+- **GraphQL contribution analysis** — `contributionsCollection` totals (commits, issues, PRs, reviews) and calendar totals/active days. Requires `GITHUB_TOKEN`; otherwise returns `available: false` with an explicit reason — never fabricated zeros. Disable with `GITHUB_GRAPHQL_ENABLED=false`.
+- **Organization/team dashboards** — `/org` + `/org/:org` UI and `/api/github/orgs/:org/dashboard|members` endpoints reusing the user analysis pipeline with organization type validation and public-member loading (degrades with a warning).
+- **Shareable immutable snapshots** — `POST /api/snapshots` freezes the dashboard payload under a random 32-hex id with its generation timestamp; `GET /api/snapshots/:id` serves deep copies so stored data can never be mutated through the API. Persisted in MongoDB when connected; process-local memory fallback otherwise (response reports `persistent`).
+- **Internationalization** — lightweight typed i18n (EN/ES/HI) covering navigation, landing page, auth pages, footer, and organization/snapshot headings, with browser-language detection, `localStorage` persistence, and a navbar switcher. Locale parity is enforced by unit tests. Detailed analytics prose remains English.
+- **End-to-end browser tests** — Playwright suite (8 tests) wired into CI after installing Chromium.
+
+Remaining deployment step (not code): publish the repository to GitHub (`https://github.com/VaishnaviNayak2023/CommitScope.git`) so CI runs remotely, then deploy the frontend (Vercel) and backend (Render blueprint included) with the secrets described in `DEPLOYMENT.md`. Both steps require provider-account credentials that are not available in the development environment.
 
 ---
 

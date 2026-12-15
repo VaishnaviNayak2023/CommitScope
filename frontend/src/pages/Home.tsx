@@ -22,6 +22,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SearchForm } from '@/components/profile/SearchForm';
+import { useLanguage } from '@/i18n/LanguageContext';
 import { Badge } from '@/components/common/badge';
 import { Card } from '@/components/common/card';
 import { buttonVariants } from '@/components/common/button';
@@ -114,6 +115,7 @@ const benefitFacts = [
 ];
 
 export function Home() {
+  const { t } = useLanguage();
   return (
     <div className="space-y-20 pb-10 sm:space-y-28">
       {/* Hero */}
@@ -123,15 +125,14 @@ export function Home() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
           </span>
-          Powered by the official GitHub REST API
+          {t('home.badge')}
         </Badge>
 
         <h1 className="mt-6 text-balance text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-          Understand Your <span className="gradient-text">GitHub Journey.</span>
+          {t('home.titleStart')} <span className="gradient-text">{t('home.titleAccent')}</span>
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Turn any public GitHub profile into clear developer insights. Explore repositories, language
-          distribution and recent activity — then understand the signals behind a transparent activity score.
+          {t('home.subtitle')}
         </p>
 
         <div className="mx-auto mt-8 max-w-2xl">
@@ -139,7 +140,7 @@ export function Home() {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-          <span>Try an example:</span>
+          <span>{t('home.examples')}</span>
           {examples.map((username) => (
             <Link
               key={username}
@@ -153,13 +154,13 @@ export function Home() {
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-primary" /> No account required for analysis
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> {t('home.noAccount')}
           </span>
           <span className="flex items-center gap-1.5">
-            <LockKeyhole className="h-3.5 w-3.5 text-success" /> Public data only
+            <LockKeyhole className="h-3.5 w-3.5 text-success" /> {t('home.publicOnly')}
           </span>
           <span className="flex items-center gap-1.5">
-            <Download className="h-3.5 w-3.5 text-accent" /> PDF and CSV exports
+            <Download className="h-3.5 w-3.5 text-accent" /> {t('home.exports')}
           </span>
         </div>
       </section>
@@ -184,12 +185,12 @@ export function Home() {
       {/* Features */}
       <section aria-labelledby="features-heading">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Everything in one place</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{t('home.featuresEyebrow')}</p>
           <h2 id="features-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            A real analytics workspace, not a vanity card
+            {t('home.featuresTitle')}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Every number is derived from GitHub’s public API. Every limitation is stated in the interface.
+            {t('home.featuresSubtitle')}
           </p>
         </div>
 
@@ -213,9 +214,9 @@ export function Home() {
       <section aria-labelledby="how-heading">
         <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">How it works</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{t('home.howEyebrow')}</p>
             <h2 id="how-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-              From username to insight in seconds
+              {t('home.howTitle')}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               One aggregation layer fetches and reuses GitHub data efficiently, so charts do not trigger
@@ -225,7 +226,7 @@ export function Home() {
               to="/compare"
               className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'mt-6')}
             >
-              <GitCompareArrows className="h-4 w-4" /> Compare two developers
+              <GitCompareArrows className="h-4 w-4" /> {t('home.compareCta')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -256,9 +257,9 @@ export function Home() {
         <Card className="overflow-hidden">
           <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-2 lg:p-10">
             <div>
-              <Badge variant="accent">Methodology, in the open</Badge>
+              <Badge variant="accent">{t('home.scoreBadge')}</Badge>
               <h2 id="score-heading" className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-                A GitHub Activity Score you can actually inspect
+                {t('home.scoreTitle')}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 The score is a weighted sum of public signals, capped at 100. Repository count is log-scaled
@@ -313,7 +314,7 @@ export function Home() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-success" />
             <h2 id="trust-heading" className="text-lg font-semibold">
-              Honest data, clearly bounded
+              {t('home.trustTitle')}
             </h2>
           </div>
           <div className="mt-4 grid gap-4 text-sm leading-relaxed text-muted-foreground sm:grid-cols-2">
@@ -371,12 +372,8 @@ export function Home() {
       <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-violet-600/15 via-card to-blue-600/10 px-6 py-12 text-center sm:px-10">
         <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-violet-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-blue-500/20 blur-3xl" />
-        <h2 className="relative text-2xl font-bold tracking-tight sm:text-3xl">
-          Start with a username. Get evidence, not vibes.
-        </h2>
-        <p className="relative mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
-          Analyze any public GitHub profile, then save it to your account if you want to come back later.
-        </p>
+        <h2 className="relative text-2xl font-bold tracking-tight sm:text-3xl">{t('home.ctaTitle')}</h2>
+        <p className="relative mx-auto mt-2 max-w-xl text-sm text-muted-foreground">{t('home.ctaText')}</p>
         <div className="relative mx-auto mt-6 max-w-xl">
           <SearchForm buttonLabel="Analyze now" />
         </div>
@@ -384,7 +381,7 @@ export function Home() {
           to="/register"
           className="relative mt-4 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
-          Optional: create a free account for saved profiles <ArrowRight className="h-3 w-3" />
+          {t('home.ctaAccount')} <ArrowRight className="h-3 w-3" />
         </Link>
       </section>
     </div>

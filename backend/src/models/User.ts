@@ -3,7 +3,9 @@ import { Schema, model, type Document, type Types } from 'mongoose';
 export interface IUser extends Document<Types.ObjectId> {
   name: string;
   email: string;
-  passwordHash: string;
+  passwordHash?: string;
+  githubId?: number;
+  githubLogin?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,9 +28,20 @@ const userSchema = new Schema<IUser>(
       maxlength: 254,
     },
     passwordHash: {
+      // Optional: GitHub OAuth-only accounts have no local password.
       type: String,
-      required: true,
+      required: false,
       select: false,
+    },
+    githubId: {
+      type: Number,
+      required: false,
+    },
+    githubLogin: {
+      type: String,
+      required: false,
+      trim: true,
+      maxlength: 39,
     },
   },
   {
@@ -36,6 +49,8 @@ const userSchema = new Schema<IUser>(
     versionKey: false,
   },
 );
+
+userSchema.index({ githubId: 1 }, { unique: true, sparse: true });
 
 export const User = model<IUser>('User', userSchema);
 

@@ -1,9 +1,9 @@
 import axios, { AxiosError, type AxiosInstance } from 'axios';
 import { env } from '../config/env.js';
 import { ApiError } from '../utils/apiError.js';
-import { TtlCache } from '../utils/cache.js';
+import { createCacheStore, type CacheStore } from '../utils/cache.js';
 import { logger } from '../utils/logger.js';
-import type { GithubEvent, GithubRateLimit, GithubRepo, GithubUser, LanguageBytes } from '../types/github.js';
+import type { GithubEvent, GithubOrgMember, GithubRateLimit, GithubRepo, GithubUser, LanguageBytes } from '../types/github.js';
 
 interface CacheRecord {
   data: unknown;
@@ -125,11 +125,12 @@ function mapGithubError(error: unknown, label: string, notFoundMessage: string):
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class GithubService {
-  private readonly cache = new TtlCache<CacheRecord>(CACHE_TTL.profile, 800);
+  private readonly cache: CacheStore<CacheRecord>;
   private readonly inflight = new Map<string, Promise<unknown>>();
   private readonly client: AxiosInstance;
 
-  constructor(client?: AxiosInstance) {
+  constructor(client?: AxiosInstance, cache?: CacheStore<CacheRecord>) {
+    this.cache = cache ?? createCacheStore<CacheRecord>(CACHE_TTL.profile, 800);
     this.client =
       client ??
       axios.create({
@@ -159,7 +160,7 @@ export class GithubService {
     options: RequestOptions,
   ): Promise<T> {
     const key = this.cacheKey(path, params);
-    const cached = this.cache.get(key);
+    const cached = await this.cache.get(key);
     if (cached) return cached.data as T;
 
     const existing = this.inflight.get(key);
@@ -179,7 +180,7 @@ export class GithubService {
     key: string,
     options: RequestOptions,
   ): Promise<T> {
-    const stale = options.conditional ? (this.cache.peek(key) as CacheRecord | undefined) : undefined;
+    const stale = options.conditional ? await this.cache.peek(key) : undefined;
     const maxAttempts = 3;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -191,12 +192,12 @@ export class GithubService {
         });
 
         if (response.status === 304 && stale) {
-          this.cache.set(key, stale, options.ttlMs);
+          await this.cache.set(key, stale, options.ttlMs);
           return stale.data as T;
         }
 
         const etag = typeof response.headers.etag === 'string' ? response.headers.etag : undefined;
-        this.cache.set(key, { data: response.data, etag }, options.ttlMs);
+        await this.cache.set(key, { data: response.data, etag }, options.ttlMs);
         return response.data;
       } catch (error) {
         const axiosError = error as AxiosError;
@@ -384,6 +385,70 @@ export class GithubService {
     } catch (error) {
       throw this.withUserContext(error, username);
     }
+  }
+
+  async getOrganization(org: string): Promise<GithubUser> {
+    try {
+      return await this.request<GithubUser>(
+        `/orgs/${encodeURIComponent(org)}`,
+        undefined,
+        {
+          ttlMs: CACHE_TTL.profile,
+          label: `organization "${org}"`,
+          notFoundMessage: `GitHub organization "${org}" was not found.`,
+          conditional: true,
+        },
+      );
+    } catch (error) {
+      throw this.withOrgContext(error, org);
+    }
+  }
+
+  private withOrgContext(error: unknown, org: string): ApiError {
+    if (error instanceof ApiError && error.code === 'GITHUB_NOT_FOUND') {
+      return new ApiError(404, `GitHub organization "${org}" was not found.`, 'GITHUB_ORG_NOT_FOUND');
+    }
+    return error instanceof ApiError ? error : ApiError.serviceUnavailable();
+  }
+
+  async getOrganizationMembers(org: string): Promise<GithubOrgMember[]> {
+    try {
+      const collected: GithubOrgMember[] = [];
+      const seen = new Set<number>();
+      // Public members are paginated at 100/page; cap at 3 pages (300) to
+      // protect the upstream rate limit, mirroring repository analysis.
+      for (let page = 1; page <= 3; page += 1) {
+        const members = await this.request<GithubOrgMember[]>(
+          `/orgs/${encodeURIComponent(org)}/public_members`,
+          { per_page: 100, page },
+          {
+            ttlMs: CACHE_TTL.profile,
+            label: `public members for organization "${org}"`,
+            notFoundMessage: `GitHub organization "${org}" was not found.`,
+            conditional: true,
+          },
+        );
+        const list = Array.isArray(members) ? members : [];
+        for (const member of list) {
+          if (member && typeof member.id === 'number' && !seen.has(member.id)) {
+            seen.add(member.id);
+            collected.push(member);
+          }
+        }
+        if (list.length < 100) break;
+      }
+      return collected;
+    } catch (error) {
+      throw this.withOrgContext(error, org);
+    }
+  }
+
+  getCacheStatus(): { backend: 'redis' | 'memory'; redisConnected: boolean } {
+    return { backend: this.cache.backend, redisConnected: this.cache.redisConnected };
+  }
+
+  stop(): void {
+    this.cache.stop();
   }
 
   async checkRateLimit(): Promise<GithubRateLimit | null> {

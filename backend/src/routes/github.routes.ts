@@ -3,13 +3,25 @@ import * as githubController from '../controllers/github.controller.js';
 import { optionalAuth } from '../middleware/auth.middleware.js';
 import { analysisLimiter } from '../middleware/rateLimit.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
-import { usernameParamSchema } from '../validators/github.validator.js';
+import { orgParamSchema, usernameParamSchema } from '../validators/github.validator.js';
 
 export const githubRouter = Router();
 
 githubRouter.use(analysisLimiter);
 
 githubRouter.get('/compare', githubController.compareDevelopers);
+
+githubRouter.get(
+  '/orgs/:org/dashboard',
+  validate(orgParamSchema, 'params'),
+  githubController.getOrganizationDashboard,
+);
+
+githubRouter.get(
+  '/orgs/:org/members',
+  validate(orgParamSchema, 'params'),
+  githubController.getOrganizationMembers,
+);
 
 githubRouter.get(
   '/:username/profile',
@@ -45,6 +57,12 @@ githubRouter.get(
   '/:username/score',
   validate(usernameParamSchema, 'params'),
   githubController.getScore,
+);
+
+githubRouter.get(
+  '/:username/contributions',
+  validate(usernameParamSchema, 'params'),
+  githubController.getContributions,
 );
 
 githubRouter.get(

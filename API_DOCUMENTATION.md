@@ -90,6 +90,9 @@ Returns API status and whether optional integrations are configured.
     "environment": "development",
     "database": "disconnected",
     "githubTokenConfigured": false,
+    "githubOauthConfigured": false,
+    "graphqlEnabled": false,
+    "cache": { "backend": "memory", "redisConnected": false },
     "version": "1.0.0",
     "timestamp": "2026-12-14T03:50:37.143Z"
   }
@@ -468,6 +471,46 @@ Both usernames are required and must be different after normalization.
 
 Both analyses run in parallel.
 
+### 3.9 `GET /api/github/:username/contributions`
+
+Last-year contribution analysis from the GitHub GraphQL API (`contributionsCollection`). Requires a server-side `GITHUB_TOKEN`; without one the response still returns 200 with `"available": false` and an explanatory `reason` (numeric fields are `null`, never fabricated). Also included as `contributions` in the dashboard response. Disable with `GITHUB_GRAPHQL_ENABLED=false`.
+
+**Response 200 (available)**
+
+```json
+{
+  "success": true,
+  "data": {
+    "username": "octocat",
+    "contributions": {
+      "username": "octocat",
+      "available": true,
+      "reason": null,
+      "period": "last-year",
+      "totalCommitContributions": 120,
+      "totalIssueContributions": 10,
+      "totalPullRequestContributions": 25,
+      "totalPullRequestReviewContributions": 4,
+      "totalRepositoriesWithContributions": 6,
+      "calendarTotalContributions": 159,
+      "calendarActiveDays": 142,
+      "repositoriesContributedTo": ["octocat/Hello-World"],
+      "limitations": ["..."]
+    },
+    "generatedAt": "2026-12-15T00:00:00.000Z"
+  }
+}
+```
+
+### 3.10 `GET /api/github/orgs/:org/dashboard` and `/members`
+
+Organization/team analysis: the same dashboard bundle as §3.1 (profile, statistics, score, languages, activity, top repositories, contributions) plus:
+
+- `members`: public members (`login`, `id`, `avatarUrl`, `htmlUrl`, `type`, up to 300 across 3 pages), `memberCount`, and `memberWarning` (non-null when members could not be loaded).
+- `GET .../members` returns `{ organization, members, memberCount, memberWarning, generatedAt }`.
+
+Errors: unknown login → `404 GITHUB_ORG_NOT_FOUND`; a personal user account → `404 GITHUB_ORG_NOT_FOUND` with a hint to use `/u/:username` instead.
+
 ---
 
 ## 4. Reports
@@ -496,6 +539,22 @@ Columns:
 name,full_name,description,url,language,stars,forks,open_issues,size_kb,
 created_at,updated_at,pushed_at,default_branch,archived,fork,topics,license
 ```
+
+### 4.1 `POST /api/snapshots`
+
+Creates an immutable snapshot of the current dashboard analysis for a username. The stored payload is frozen at generation time and never changes afterwards.
+
+**Request**
+
+```json
+{ "username": "octocat" }
+```
+
+**Response 201** `{ snapshotId, username, generatedAt, createdAt, persistent, url }` where `url` is `/snapshots/<snapshotId>` (frontend route) and `persistent` is `true` when stored in MongoDB (`false` for the in-memory fallback used while the database is disconnected).
+
+### 4.2 `GET /api/snapshots/:snapshotId`
+
+Returns `{ snapshotId, username, generatedAt, createdAt, persistent, data }` where `data` is the frozen dashboard bundle. `:snapshotId` must be 32 lowercase hex characters (400 otherwise); unknown ids → `404 NOT_FOUND`.
 
 ---
 
@@ -574,8 +633,18 @@ Clears the cookie.
 Requires authentication.
 
 ```json
-{ "success": true, "data": { "user": { "id": "...", "name": "...", "email": "...", "createdAt": "..." } } }
+{ "success": true, "data": { "user": { "id": "...", "name": "...", "email": "...", "githubLogin": "octocat", "createdAt": "..." } } }
 ```
+
+### GitHub OAuth (optional)
+
+Enabled only when `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET` are configured on the server.
+
+- `GET /api/auth/github/status` → `{ "configured": true|false }` (public; the frontend hides the button when false).
+- `GET /api/auth/github` → sets a signed short-lived `state` cookie and `302`-redirects to GitHub (`read:user user:email`). Unconfigured → `503 GITHUB_OAUTH_NOT_CONFIGURED`.
+- `GET /api/auth/github/callback?code=&state=` → validates state (cookie + signature), exchanges the code, loads the GitHub profile and its primary verified email, then finds/creates/links the local account (by GitHub id, else by verified email), sets the session cookie, and `302`-redirects to the frontend origin. Failures redirect to `/login?oauthError=<code>` (`invalid_state`, `GITHUB_OAUTH_NO_EMAIL`, `GITHUB_OAUTH_FAILED`, …).
+
+OAuth-only accounts have no local password: password login always fails generically and `PATCH /api/users/password` returns `400 BAD_REQUEST`.
 
 ---
 
@@ -669,7 +738,7 @@ Returns `{ "updated": true }`. Wrong current password → `401 INVALID_CREDENTIA
 
 ## 7. Caching and freshness
 
-GitHub responses are cached in-process:
+GitHub responses are cached by default in-process, or in Redis when `REDIS_URL` is configured:
 
 | Data | TTL |
 | --- | ---: |
@@ -682,7 +751,7 @@ Cache behavior:
 
 - ETag revalidation with `If-None-Match`.
 - Concurrent identical requests share one upstream promise.
-- The cache is per-process; multiple API instances do not share it.
+- With `REDIS_URL` set, entries are written through to Redis (shared across instances and restarts) and read through on memory misses; any Redis failure degrades to memory-only operation. `GET /api/health` reports `{ backend, redisConnected }` under `cache`.
 - Responses include `generatedAt` where relevant.
 - Report downloads regenerate from the cached analysis and set `Cache-Control: no-store`.
 

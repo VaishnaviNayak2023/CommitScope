@@ -3,19 +3,17 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Github, LogOut, Menu, Settings, Bookmark, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/i18n/LanguageContext';
 import { ThemeToggle } from '@/components/common/theme-toggle';
+import { LanguageSwitcher } from '@/components/common/language-switcher';
 import { Button, buttonVariants } from '@/components/common/button';
 import { UserAvatar } from '@/components/common/user-avatar';
 import { Skeleton } from '@/components/common/skeleton';
 import { cn } from '@/lib/utils';
 
-const navLinks = [
-  { to: '/', label: 'Analyze', end: true },
-  { to: '/compare', label: 'Compare' },
-];
-
 function UserMenu() {
   const { user, logout, isLoggingOut } = useAuth();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -46,7 +44,7 @@ function UserMenu() {
         className="flex items-center gap-2 rounded-full border border-border/70 bg-card/60 p-1 pr-2.5 transition-colors hover:border-primary/40"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Open account menu"
+        aria-label={t('nav.accountMenu')}
       >
         <UserAvatar name={user.name} username={user.email} size="sm" />
         <span className="hidden max-w-[120px] truncate text-xs font-medium sm:block">{user.name}</span>
@@ -68,7 +66,7 @@ function UserMenu() {
             onClick={() => setOpen(false)}
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
-            <Bookmark className="h-4 w-4" /> Saved profiles
+            <Bookmark className="h-4 w-4" /> {t('nav.savedProfiles')}
           </Link>
           <Link
             to="/settings"
@@ -76,7 +74,7 @@ function UserMenu() {
             onClick={() => setOpen(false)}
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
-            <Settings className="h-4 w-4" /> Settings
+            <Settings className="h-4 w-4" /> {t('nav.settings')}
           </Link>
           <div className="my-1 h-px bg-border" />
           <button
@@ -95,7 +93,7 @@ function UserMenu() {
             }}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
           >
-            <LogOut className="h-4 w-4" /> {isLoggingOut ? 'Signing out…' : 'Sign out'}
+            <LogOut className="h-4 w-4" /> {isLoggingOut ? t('nav.signingOut') : t('nav.signOut')}
           </button>
         </div>
       ) : null}
@@ -105,8 +103,15 @@ function UserMenu() {
 
 export function Navbar() {
   const { user, isLoading } = useAuth();
+  const { t } = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+
+  const navLinks = [
+    { to: '/', label: t('nav.analyze'), end: true },
+    { to: '/compare', label: t('nav.compare') },
+    { to: '/org', label: t('nav.organizations') },
+  ];
 
   useEffect(() => {
     setMobileOpen(false);
@@ -122,7 +127,7 @@ export function Navbar() {
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold leading-tight">GitHub Profile Analyzer</span>
             <span className="hidden text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:block">
-              Developer insights
+              {t('nav.tagline')}
             </span>
           </span>
         </Link>
@@ -153,12 +158,13 @@ export function Navbar() {
                 )
               }
             >
-              Saved
+              {t('nav.saved')}
             </NavLink>
           ) : null}
         </nav>
 
         <div className="flex items-center gap-1.5">
+          <LanguageSwitcher className="hidden sm:inline-flex" />
           <ThemeToggle />
           {isLoading ? (
             <Skeleton className="h-9 w-9 rounded-full" />
@@ -169,10 +175,10 @@ export function Navbar() {
           ) : (
             <div className="hidden items-center gap-1.5 md:flex">
               <Link to="/login" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }))}>
-                Sign in
+                {t('nav.signIn')}
               </Link>
               <Link to="/register" className={cn(buttonVariants({ variant: 'gradient', size: 'sm' }))}>
-                Create account
+                {t('nav.createAccount')}
               </Link>
             </div>
           )}
@@ -213,16 +219,16 @@ export function Navbar() {
                   to="/saved"
                   className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                 >
-                  Saved profiles
+                  {t('nav.savedProfiles')}
                 </NavLink>
                 <NavLink
                   to="/settings"
                   className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                 >
-                  Settings
+                  {t('nav.settings')}
                 </NavLink>
                 <div className="mt-1 border-t border-border/60 px-3 pt-3 text-xs text-muted-foreground">
-                  Signed in as <span className="font-medium text-foreground">{user.name}</span>
+                  {t('nav.signedInAs')} <span className="font-medium text-foreground">{user.name}</span>
                 </div>
               </>
             ) : (
@@ -231,16 +237,19 @@ export function Navbar() {
                   to="/login"
                   className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'flex-1')}
                 >
-                  Sign in
+                  {t('nav.signIn')}
                 </Link>
                 <Link
                   to="/register"
                   className={cn(buttonVariants({ variant: 'gradient', size: 'sm' }), 'flex-1')}
                 >
-                  Create account
+                  {t('nav.createAccount')}
                 </Link>
               </div>
             )}
+            <div className="mt-3">
+              <LanguageSwitcher />
+            </div>
           </nav>
         </div>
       ) : null}

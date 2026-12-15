@@ -14,6 +14,8 @@ export const usernameSchema = z
 
 export const usernameParamSchema = z.object({ username: usernameSchema });
 
+export const orgParamSchema = z.object({ org: usernameSchema });
+
 const repositorySortSchema = z.enum(['stars', 'forks', 'updated', 'created', 'name']);
 const repositoryTypeSchema = z.enum(['all', 'sources', 'forks']);
 const archivedSchema = z.enum(['all', 'active', 'only']);

@@ -7,6 +7,7 @@ import {
   FolderGit2,
   GitFork,
   Gauge,
+  GitPullRequest,
   Layers,
   Star,
   Users,
@@ -59,8 +60,17 @@ export function Dashboard() {
     );
   }
 
-  const { profile, statistics, score, insights, languages, activity, topRepositories, recentRepositories } =
-    data;
+  const {
+    profile,
+    statistics,
+    score,
+    insights,
+    languages,
+    activity,
+    contributions,
+    topRepositories,
+    recentRepositories,
+  } = data;
 
   return (
     <div className="space-y-6">
@@ -150,6 +160,62 @@ export function Dashboard() {
           tone="default"
         />
       </div>
+
+      {contributions ? (
+        <Card>
+          <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <GitPullRequest className="h-4 w-4 text-primary" /> GraphQL contributions ({contributions.period})
+            </CardTitle>
+            <Badge variant={contributions.available ? 'success' : 'secondary'}>
+              {contributions.available ? 'Available' : 'Unavailable'}
+            </Badge>
+          </CardHeader>
+          <CardContent>
+            {contributions.available ? (
+              <div className="space-y-4">
+                <dl className="grid gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+                  {[
+                    ['Commits', contributions.totalCommitContributions],
+                    ['Issues', contributions.totalIssueContributions],
+                    ['Pull requests', contributions.totalPullRequestContributions],
+                    ['PR reviews', contributions.totalPullRequestReviewContributions],
+                    ['Calendar total', contributions.calendarTotalContributions],
+                    ['Active days', contributions.calendarActiveDays],
+                  ].map(([label, value]) => (
+                    <div key={String(label)} className="rounded-lg border border-border/60 bg-secondary/20 px-3 py-2.5">
+                      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</dt>
+                      <dd className="mt-0.5 text-base font-bold">{value === null || value === undefined ? '—' : formatNumber(Number(value))}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {contributions.repositoriesContributedTo.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {contributions.repositoriesContributedTo.map((repo) => (
+                      <a
+                        key={repo}
+                        href={`https://github.com/${repo}`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="rounded-full border border-border/70 bg-card/50 px-2.5 py-1 text-xs font-medium hover:border-primary/40 hover:text-primary"
+                      >
+                        {repo}
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+                {contributions.limitations[0] ? (
+                  <p className="text-xs text-muted-foreground">{contributions.limitations[0]}</p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {contributions.reason ?? 'GraphQL contribution analysis is not available for this profile.'}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr] lg:items-start">
         <ScorePanel score={score} />

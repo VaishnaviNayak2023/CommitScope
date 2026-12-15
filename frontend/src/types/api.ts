@@ -17,6 +17,7 @@ export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  githubLogin?: string | null;
   createdAt: string;
 }
 
@@ -53,6 +54,7 @@ export interface ProfileView {
   following: number;
   createdAt: string;
   updatedAt: string;
+  type?: string | null;
   accountAge: AccountAge;
   completeness: ProfileCompleteness;
 }
@@ -233,11 +235,60 @@ export interface DashboardData {
   insights: Insight[];
   languages: LanguageAnalysis;
   activity: ActivityAnalysis;
+  contributions?: GraphqlContributions;
   topRepositories: RepositoryView[];
   recentRepositories: RepositoryView[];
   limitations: string[];
   generatedAt: string;
   meta: DashboardMeta;
+}
+
+export interface GraphqlContributions {
+  username: string;
+  available: boolean;
+  reason: string | null;
+  period: string;
+  totalCommitContributions: number | null;
+  totalIssueContributions: number | null;
+  totalPullRequestContributions: number | null;
+  totalPullRequestReviewContributions: number | null;
+  totalRepositoriesWithContributions: number | null;
+  calendarTotalContributions: number | null;
+  calendarActiveDays: number | null;
+  repositoriesContributedTo: string[];
+  limitations: string[];
+}
+
+export interface OrgMember {
+  login: string;
+  id: number;
+  avatarUrl: string;
+  htmlUrl: string;
+  type: string | null;
+}
+
+export interface OrganizationDashboardData extends DashboardData {
+  members: OrgMember[];
+  memberCount: number;
+  memberWarning: string | null;
+}
+
+export interface SnapshotCreated {
+  snapshotId: string;
+  username: string;
+  generatedAt: string;
+  createdAt: string;
+  persistent: boolean;
+  url: string;
+}
+
+export interface SnapshotData {
+  snapshotId: string;
+  username: string;
+  generatedAt: string;
+  createdAt: string;
+  persistent: boolean;
+  data: DashboardData;
 }
 
 export interface RepositoryMeta {

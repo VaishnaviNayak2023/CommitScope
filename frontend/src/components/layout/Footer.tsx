@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import { Github, Heart, ShieldCheck } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 const repositoryUrl =
   (import.meta.env.VITE_REPOSITORY_URL as string | undefined)?.trim() ||
   'https://github.com/github/docs';
 
 export function Footer() {
+  const { t } = useLanguage();
   return (
     <footer className="mt-auto border-t border-border/60 bg-background/60">
       <div className="container py-10">
@@ -17,44 +19,46 @@ export function Footer() {
               </span>
               <span className="text-sm font-bold">GitHub Profile Analyzer</span>
             </div>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Turn public GitHub data into transparent developer insights: repositories, languages, activity
-              signals and a documented 0-100 activity score.
-            </p>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">{t('footer.tagline')}</p>
             <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="h-4 w-4 text-success" />
-              Public GitHub data only. No private repositories.
+              {t('footer.publicOnly')}
             </div>
           </div>
 
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">Product</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">{t('footer.product')}</h2>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link to="/" className="transition-colors hover:text-foreground">
-                  Analyze a profile
+                  {t('footer.analyzeProfile')}
                 </Link>
               </li>
               <li>
                 <Link to="/compare" className="transition-colors hover:text-foreground">
-                  Compare developers
+                  {t('footer.compareDevelopers')}
+                </Link>
+              </li>
+              <li>
+                <Link to="/org" className="transition-colors hover:text-foreground">
+                  {t('nav.organizations')}
                 </Link>
               </li>
               <li>
                 <Link to="/saved" className="transition-colors hover:text-foreground">
-                  Saved profiles
+                  {t('footer.savedProfiles')}
                 </Link>
               </li>
               <li>
                 <Link to="/login" className="transition-colors hover:text-foreground">
-                  Sign in
+                  {t('footer.signIn')}
                 </Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">Resources</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">{t('footer.resources')}</h2>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li>
                 <a
@@ -100,11 +104,11 @@ export function Footer() {
           </div>
 
           <div id="limitations">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">Data notes</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">{t('footer.dataNotes')}</h2>
             <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
-              <li>Public repositories only.</li>
-              <li>Recent events are a limited feed, not a contribution calendar.</li>
-              <li>The activity score is not a skill or employability rating.</li>
+              <li>{t('footer.publicReposOnly')}</li>
+              <li>{t('footer.limitedFeed')}</li>
+              <li>{t('footer.notSkill')}</li>
             </ul>
           </div>
         </div>
@@ -114,7 +118,7 @@ export function Footer() {
             © {new Date().getFullYear()} GitHub Profile Analyzer. Not affiliated with GitHub, Inc.
           </p>
           <p className="flex items-center gap-1.5">
-            Built with <Heart className="h-3.5 w-3.5 text-rose-400" /> for developers who like evidence.
+            {t('footer.builtWith')} <Heart className="h-3.5 w-3.5 text-rose-400" /> {t('footer.forDevelopers')}
           </p>
         </div>
       </div>

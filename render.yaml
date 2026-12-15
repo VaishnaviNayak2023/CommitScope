@@ -26,6 +26,16 @@ services:
         sync: false
       - key: GITHUB_TOKEN
         sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: GITHUB_OAUTH_CLIENT_ID
+        sync: false
+      - key: GITHUB_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_OAUTH_CALLBACK_URL
+        sync: false
+      - key: GITHUB_GRAPHQL_ENABLED
+        value: "true"
       - key: FRONTEND_URL
         sync: false
       - key: LOG_LEVEL

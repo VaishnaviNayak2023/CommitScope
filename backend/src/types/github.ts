@@ -93,3 +93,32 @@ export interface GithubRateLimit {
   reset: number;
   used: number;
 }
+
+export interface GithubOrgMember {
+  login: string;
+  id: number;
+  avatar_url: string;
+  html_url: string;
+  type?: string;
+}
+
+/**
+ * Contribution totals from the GitHub GraphQL API (contributionsCollection).
+ * Only available when a token is configured on the server; otherwise
+ * `available` is false and the numeric fields are null (never fabricated).
+ */
+export interface GraphqlContributions {
+  username: string;
+  available: boolean;
+  reason: string | null;
+  period: string;
+  totalCommitContributions: number | null;
+  totalIssueContributions: number | null;
+  totalPullRequestContributions: number | null;
+  totalPullRequestReviewContributions: number | null;
+  totalRepositoriesWithContributions: number | null;
+  calendarTotalContributions: number | null;
+  calendarActiveDays: number | null;
+  repositoriesContributedTo: string[];
+  limitations: string[];
+}

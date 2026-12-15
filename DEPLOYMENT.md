@@ -24,6 +24,8 @@ Before deploying:
 - [ ] `.env` files are not committed.
 - [ ] `npm run build` and `npm test` pass locally.
 - [ ] Health check path is `/api/health`.
+- [ ] (Optional) `REDIS_URL` is set if you run multiple API instances or want the cache to survive restarts.
+- [ ] (Optional) GitHub OAuth App created with callback `<api-origin>/api/auth/github/callback`, and `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` set on the backend only.
 
 ---
 
@@ -57,9 +59,8 @@ The backend builds to `backend/dist` and starts with `node dist/server.js`.
 
 The repository includes [`render.yaml`](./render.yaml). It defines a Node web service with:
 
-- root directory: `backend`
-- build command: `npm install && npm run build`
-- start command: `npm start`
+- build command: `npm install --include=dev && npm run build -w backend`
+- start command: `npm start -w backend`
 - health check: `/api/health`
 
 Steps:
@@ -107,7 +108,11 @@ Use a process manager (systemd, PM2, or the platform's supervisor). Terminate TL
 | `PORT` | Usually provided by the host (`4000` locally) |
 | `MONGODB_URI` | Atlas connection string |
 | `JWT_SECRET` | 32+ random characters, secret |
-| `GITHUB_TOKEN` | Fine-grained token with public read-only access |
+| `GITHUB_TOKEN` | Fine-grained token with public read-only access (also enables GraphQL contributions) |
+| `REDIS_URL` | Optional `redis://` / `rediss://` URL for the shared cache |
+| `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` | Optional; enables "Continue with GitHub" sign-in |
+| `GITHUB_OAUTH_CALLBACK_URL` | Optional full callback URL override |
+| `GITHUB_GRAPHQL_ENABLED` | Optional; `true` (default when token set) or `false` to disable |
 | `FRONTEND_URL` | `https://your-frontend.example` (comma-separated for multiple origins) |
 | `GITHUB_API_BASE_URL` | `https://api.github.com` unless using a proxy |
 | `LOG_LEVEL` | `info` |
@@ -300,7 +305,7 @@ The server handles `SIGTERM` and `SIGINT`:
 
 ## 11. Scaling notes
 
-- The GitHub cache is in-process. For multiple API instances, add Redis or a shared cache layer if you need consistent hit rates.
+- The GitHub cache is in-process by default; set `REDIS_URL` to share it across instances and survive restarts (it degrades to memory automatically if Redis is unreachable).
 - Report generation is CPU-bound; move it to a worker queue if traffic grows.
 - MongoDB indexes are defined in the models; create them explicitly in production if `autoIndex` is disabled.
 - Rate limits are per process in the default `express-rate-limit` memory store. Use a shared store (Redis) for multiple instances.
@@ -314,3 +319,33 @@ The server handles `SIGTERM` and `SIGINT`:
 2. Keep the previous environment variables available; schema changes in this project are additive.
 3. Rotating `JWT_SECRET` logs all users out; communicate this if sessions matter.
 4. Verify `/api/health` and a sample dashboard/profile request after rollback.
+
+---
+
+## 13. GitHub OAuth App setup (optional)
+
+1. Go to <https://github.com/settings/developers> → **New OAuth App**.
+2. Homepage URL: your deployed frontend origin.
+3. Authorization callback URL: `https://<your-api-origin>/api/auth/github/callback` (locally: `http://localhost:4000/api/auth/github/callback`).
+4. Copy the Client ID and generate a Client Secret; set `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` on the backend only.
+5. Restart/redeploy the backend. `GET /api/auth/github/status` should return `{ "configured": true }` and the login page will show **Continue with GitHub**.
+
+---
+
+## 14. Publishing this repository and deploying
+
+The canonical remote for this project is <https://github.com/VaishnaviNayak2023/CommitScope.git>. From a fresh clone:
+
+```bash
+git remote add origin https://github.com/VaishnaviNayak2023/CommitScope.git
+git push -u origin main
+```
+
+Pushing to `main` runs [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) (audit → typecheck → unit tests → Playwright E2E → production build).
+
+To go live:
+
+1. **Backend (Render):** New → Blueprint from the repository (uses [`render.yaml`](./render.yaml)), or a web service with build `npm install --include=dev && npm run build -w backend` and start `npm start -w backend`. Set `MONGODB_URI`, `JWT_SECRET`, `GITHUB_TOKEN`, `FRONTEND_URL`, and optionally `REDIS_URL` + OAuth secrets. Verify `https://<service>.onrender.com/api/health`.
+2. **MongoDB:** create an Atlas cluster and set `MONGODB_URI` (needed for accounts and persistent snapshots).
+3. **Frontend (Vercel):** Import the repository, set Root Directory to `frontend`, and `VITE_API_BASE_URL=https://<service>.onrender.com/api`. [`frontend/vercel.json`](./frontend/vercel.json) provides the SPA rewrite.
+4. Set the backend `FRONTEND_URL` to the exact Vercel origin and redeploy the backend so CORS/cookies match.

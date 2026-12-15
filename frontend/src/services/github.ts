@@ -7,7 +7,10 @@ import type {
   ApiEnvelope,
   CompareResult,
   DashboardData,
+  GraphqlContributions,
   LanguageAnalysis,
+  OrgMember,
+  OrganizationDashboardData,
   ProfileView,
   RepositoryFilters,
   RepositoryMeta,
@@ -96,6 +99,22 @@ export async function fetchComparison(user1: string, user2: string): Promise<Com
   return unwrap<CompareResult>(
     api.get('/github/compare', { params: { user1, user2 } }),
   );
+}
+
+export async function fetchContributions(
+  username: string,
+): Promise<{ username: string; contributions: GraphqlContributions; generatedAt: string }> {
+  return unwrap(api.get(`/github/${encodeURIComponent(username)}/contributions`));
+}
+
+export async function fetchOrganizationDashboard(org: string): Promise<OrganizationDashboardData> {
+  return unwrap<OrganizationDashboardData>(api.get(`/github/orgs/${encodeURIComponent(org)}/dashboard`));
+}
+
+export async function fetchOrganizationMembers(
+  org: string,
+): Promise<{ organization: string; members: OrgMember[]; memberCount: number; memberWarning: string | null }> {
+  return unwrap(api.get(`/github/orgs/${encodeURIComponent(org)}/members`));
 }
 
 export function reportDownloadUrl(username: string, format: 'pdf' | 'csv'): string {

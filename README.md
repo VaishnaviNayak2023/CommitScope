@@ -17,6 +17,12 @@ Built with **React + Vite + TypeScript + Tailwind CSS** on the frontend and **No
 - **Public activity analysis** with explicit limitations (the public events feed is incomplete and not a contribution calendar).
 - **Insights and comparison** built from the same real analysis data.
 - **Optional accounts** with JWT httpOnly cookies, bcrypt hashing, saved profiles, and search history.
+- **GitHub OAuth sign-in** (optional, config-gated) alongside email/password — signed `state`, verified-email account linking.
+- **GraphQL contribution analysis** — last-year commit/issue/PR/review totals and calendar active days when the server has a `GITHUB_TOKEN`; degrades gracefully to unavailable (never fabricated).
+- **Organization/team dashboards** — repository/language/activity analysis plus public members for GitHub organizations.
+- **Immutable report snapshots** — freeze any analysis at a timestamped, shareable URL that never changes after creation.
+- **Persistent Redis cache** (optional) — GitHub responses shared across instances and restarts, with automatic in-memory fallback.
+- **Internationalization** — English, Spanish, and Hindi UI (navigation, landing, auth, footer, organization/snapshot headings) with a persistent language switcher.
 - **PDF and CSV exports** generated server-side from the analyzed data.
 - **Responsive light/dark UI** with skeletons, empty states, error states, toasts, and keyboard-accessible controls.
 - **Security and resilience**: Helmet, CORS allowlist, rate limiting, input validation, NoSQL-injection sanitization, centralized errors, request logging, caching, ETag revalidation, and single-flight de-duplication.
@@ -32,18 +38,21 @@ CommitScope/
 │  │  ├─ config/            environment + MongoDB connection
 │  │  ├─ controllers/       HTTP controllers
 │  │  ├─ middleware/        auth, validation, sanitization, errors, rate limits
-│  │  ├─ models/            Mongoose models (User, SearchHistory, SavedProfile)
+│  │  ├─ models/            Mongoose models (User, SearchHistory, SavedProfile, ReportSnapshot)
 │  │  ├─ routes/            /api route definitions
-│  │  ├─ services/          GitHub, analytics, scoring, auth, user, report services
+│  │  ├─ services/          GitHub REST/GraphQL, analytics, scoring, auth, GitHub OAuth, snapshots, user, report services
 │  │  ├─ types/             GitHub and analytics contracts
-│  │  ├─ utils/             cache, mappers, API response/error helpers, JWT helpers
+│  │  ├─ utils/             cache (memory + Redis), mappers, API response/error helpers, JWT helpers
 │  │  ├─ app.ts             Express app factory
 │  │  └─ server.ts          startup + graceful shutdown
 │  └─ tests/                unit + API + MongoDB integration tests
+├─ e2e/                      Playwright browser tests
+├─ playwright.config.ts      E2E config (boots backend + frontend dev servers)
 ├─ frontend/                React + Vite application
 │  ├─ src/
 │  │  ├─ components/        UI primitives, layout, profile, repository, analytics, charts
 │  │  ├─ context/           authentication context
+│  │  ├─ i18n/              translations (en/es/hi) + language context
 │  │  ├─ hooks/             TanStack Query and UI hooks
 │  │  ├─ lib/               formatting utilities and query keys
 │  │  ├─ pages/             route-level pages
@@ -70,11 +79,12 @@ CommitScope/
 | Data fetching | TanStack Query v5, Axios, React Hook Form, Zod |
 | Backend | Node.js, Express 4, TypeScript (ESM / NodeNext) |
 | Database | MongoDB + Mongoose |
-| Auth | JWT in httpOnly cookies, bcryptjs |
+| Cache | In-memory TTL cache, optional Redis (`REDIS_URL`) |
+| Auth | JWT in httpOnly cookies, bcryptjs, optional GitHub OAuth |
 | Security | Helmet, CORS allowlist, express-rate-limit, Zod validation, request sanitization |
 | Reports | PDFKit (PDF), server-generated CSV |
 | Logging | Pino + pino-http |
-| Testing | Vitest, Supertest, Testing Library, mongodb-memory-server |
+| Testing | Vitest, Supertest, Testing Library, mongodb-memory-server, Playwright E2E |
 
 ---
 
@@ -154,7 +164,11 @@ npm run preview -w frontend
 | `PORT` | No | API port (default `4000`) |
 | `MONGODB_URI` | For accounts | MongoDB connection string. Public analysis works without it. |
 | `JWT_SECRET` | **Production** | At least 32 characters. Generated ephemeral secret is used only outside production. |
-| `GITHUB_TOKEN` | No | Raises GitHub rate limits from ~60 to ~5,000 requests/hour. |
+| `GITHUB_TOKEN` | No | Raises GitHub rate limits from ~60 to ~5,000 requests/hour and enables GraphQL contribution analysis. |
+| `REDIS_URL` | No | Persistent `redis://` / `rediss://` cache shared across instances. In-memory cache is used when unset. |
+| `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` | No | Enables "Continue with GitHub" sign-in (both required). Callback: `<backend>/api/auth/github/callback`. |
+| `GITHUB_OAUTH_CALLBACK_URL` | No | Full OAuth callback URL override. |
+| `GITHUB_GRAPHQL_ENABLED` | No | Set `false` to disable GraphQL contribution analysis. |
 | `FRONTEND_URL` | No | Comma-separated allowed frontend origins (default `http://localhost:5173`). |
 | `GITHUB_API_BASE_URL` | No | Defaults to `https://api.github.com`. |
 | `LOG_LEVEL` | No | Pino level (default `info`). |
@@ -184,6 +198,7 @@ Never commit `.env` files. Only `.env.example` templates belong in version contr
 | `npm start` | Start the compiled backend |
 | `npm run typecheck` | Type-check both workspaces |
 | `npm test` | Run backend and frontend test suites |
+| `npm run test:e2e` | Playwright browser tests (boots dev servers; run `npm run test:e2e:install` once for Chromium) |
 
 Backend-only:
 
@@ -245,8 +260,9 @@ npm test
 
 Verified in this workspace:
 
-- **Backend:** 101 tests across 8 files — scoring, analytics, validators, GitHub service (mocked Axios client), cache/mappers, PDF/CSV reports, database-unavailable behavior, and full auth/account integration against `mongodb-memory-server`.
-- **Frontend:** 27 tests across 2 files — formatting utilities, search validation/routing, and core UI components.
+- **Backend:** 133 tests across 14 files — scoring, analytics, validators, GitHub REST service (mocked Axios client), memory/Redis caches, GraphQL contribution mapping, GitHub OAuth (state, token exchange, identity), organizations, immutable snapshots, PDF/CSV reports, database-unavailable behavior, and full auth/account + GitHub-identity integration against `mongodb-memory-server`.
+- **Frontend:** 31 tests across 3 files — formatting utilities, search validation/routing, core UI components, and i18n (locale parity, switching, persistence).
+- **E2E:** 8 Playwright browser tests — home validation, dashboard + snapshot creation, organization flow, snapshot page, language switching, compare, 404, and real backend health (API calls are fixture-mocked for determinism). Run with `npm run test:e2e`.
 - **Browser verification:** key routes (search, dashboard, repositories, languages, activity, compare, auth redirects, 404) were exercised in a real Chromium session against the live API; Lighthouse scored **100 accessibility, 100 best practices, 100 SEO** on the home, profile, repositories, languages, activity, compare, login, and 404 pages in both light and dark themes.
 - **Dependency audit:** `npm audit` reports **0 vulnerabilities** across the full dependency tree after upgrading Mongoose 9, React Router 7, Zod 4, and Vitest 5.
 
@@ -259,8 +275,9 @@ The integration suite downloads a MongoDB binary on first run through `mongodb-m
 1. `npm ci`
 2. `npm audit --audit-level=high`
 3. `npm run typecheck`
-4. `npm run test`
-5. `npm run build`
+4. `npm test`
+5. `npx playwright install --with-deps chromium` + `npm run test:e2e`
+6. `npm run build`
 
 The MongoDB binary used by the integration tests is cached between runs.
 
@@ -280,13 +297,21 @@ Full request/response documentation: [API_DOCUMENTATION.md](./API_DOCUMENTATION.
 | `GET` | `/api/github/:username/activity` | Public events analysis |
 | `GET` | `/api/github/:username/analytics` | Full analytics result |
 | `GET` | `/api/github/:username/score` | Activity score and components |
+| `GET` | `/api/github/:username/contributions` | GraphQL last-year contributions (token-gated) |
+| `GET` | `/api/github/orgs/:org/dashboard` | Organization dashboard incl. public members |
+| `GET` | `/api/github/orgs/:org/members` | Organization public members |
 | `GET` | `/api/github/compare?user1=&user2=` | Two-user comparison |
 | `GET` | `/api/reports/:username/pdf` | PDF report download |
 | `GET` | `/api/reports/:username/csv` | Repository CSV download |
+| `POST` | `/api/snapshots` | Create an immutable, shareable report snapshot |
+| `GET` | `/api/snapshots/:snapshotId` | Fetch a frozen snapshot |
 | `POST` | `/api/auth/register` | Create account and set session cookie |
 | `POST` | `/api/auth/login` | Sign in and set session cookie |
 | `POST` | `/api/auth/logout` | Clear session cookie |
 | `GET` | `/api/auth/me` | Current user |
+| `GET` | `/api/auth/github/status` | Whether GitHub OAuth sign-in is configured |
+| `GET` | `/api/auth/github` | Start GitHub OAuth (browser redirect) |
+| `GET` | `/api/auth/github/callback` | OAuth callback (browser redirect) |
 | `GET/POST` | `/api/users/saved` | List/save profiles |
 | `DELETE` | `/api/users/saved/:username` | Remove a saved profile |
 | `GET/DELETE` | `/api/users/history` | List/clear search history |

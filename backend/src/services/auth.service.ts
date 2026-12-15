@@ -12,6 +12,7 @@ export interface PublicUser {
   id: string;
   name: string;
   email: string;
+  githubLogin: string | null;
   createdAt: string;
 }
 
@@ -29,8 +30,64 @@ export function toPublicUser(user: IUser): PublicUser {
     id: user._id.toString(),
     name: user.name,
     email: user.email,
+    githubLogin: user.githubLogin ?? null,
     createdAt: user.createdAt.toISOString(),
   };
+}
+
+export interface GithubProfileIdentity {
+  githubId: number;
+  login: string;
+  name: string | null;
+  email: string;
+}
+
+/**
+ * Finds or creates the local account for a verified GitHub identity.
+ * An existing account with the same verified email is linked to the GitHub
+ * identity instead of creating a duplicate.
+ */
+export async function findOrCreateGithubUser(
+  identity: GithubProfileIdentity,
+): Promise<{ user: PublicUser; token: string }> {
+  assertDatabaseAvailable();
+
+  const displayName = identity.name?.trim() ? identity.name.trim() : identity.login;
+
+  const byGithubId = await User.findOne({ githubId: identity.githubId });
+  if (byGithubId) {
+    byGithubId.githubLogin = identity.login;
+    byGithubId.name = displayName;
+    await byGithubId.save();
+    return { user: toPublicUser(byGithubId), token: signToken(byGithubId._id.toString()) };
+  }
+
+  const byEmail = await User.findOne({ email: identity.email.toLowerCase() });
+  if (byEmail) {
+    byEmail.githubId = identity.githubId;
+    byEmail.githubLogin = identity.login;
+    await byEmail.save();
+    return { user: toPublicUser(byEmail), token: signToken(byEmail._id.toString()) };
+  }
+
+  try {
+    const user = await User.create({
+      name: displayName,
+      email: identity.email.toLowerCase(),
+      githubId: identity.githubId,
+      githubLogin: identity.login,
+    });
+    return { user: toPublicUser(user), token: signToken(user._id.toString()) };
+  } catch (error) {
+    const mongoError = error as { code?: number };
+    if (mongoError.code === 11000) {
+      const existing = await User.findOne({ githubId: identity.githubId });
+      if (existing) {
+        return { user: toPublicUser(existing), token: signToken(existing._id.toString()) };
+      }
+    }
+    throw error;
+  }
 }
 
 export async function registerUser(input: {
@@ -99,6 +156,12 @@ export async function changeUserPassword(
 
   const user = await User.findById(userId).select('+passwordHash');
   if (!user) throw ApiError.unauthorized('Your session is no longer valid. Please sign in again.');
+
+  if (!user.passwordHash) {
+    throw ApiError.badRequest(
+      'This account signs in with GitHub and has no local password to change. Manage it in your GitHub security settings.',
+    );
+  }
 
   const valid = await bcrypt.compare(currentPassword, user.passwordHash);
   if (!valid) throw new ApiError(401, 'Current password is incorrect.', 'INVALID_CREDENTIALS');

@@ -27,6 +27,10 @@ pnpm-debug.log*
 coverage/
 .vitest/
 *.tsbuildinfo
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
 
 # editors / OS
 .vscode/*

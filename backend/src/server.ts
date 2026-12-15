@@ -1,6 +1,7 @@
 import { app } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
+import { githubService } from './services/github.service.js';
 import { logger } from './utils/logger.js';
 
 async function startServer(): Promise<void> {
@@ -18,6 +19,9 @@ async function startServer(): Promise<void> {
         environment: env.NODE_ENV,
         databaseConfigured: env.databaseConfigured,
         githubTokenConfigured: env.githubConfigured,
+        githubOauthConfigured: env.githubOauthConfigured,
+        graphqlEnabled: env.graphqlEnabled,
+        cacheBackend: githubService.getCacheStatus().backend,
         corsOrigins: env.corsOrigins,
       },
       `GitHub Profile Analyzer API listening on http://localhost:${env.PORT}`,
@@ -34,6 +38,7 @@ async function startServer(): Promise<void> {
 
     server.close(async () => {
       try {
+        githubService.stop();
         await disconnectDatabase();
       } finally {
         clearTimeout(forceExit);

@@ -11,3 +11,6 @@ authRouter.post('/register', authLimiter, validate(registerSchema), authControll
 authRouter.post('/login', authLimiter, validate(loginSchema), authController.login);
 authRouter.post('/logout', authController.logout);
 authRouter.get('/me', requireAuth, authController.me);
+authRouter.get('/github/status', authController.githubStatus);
+authRouter.get('/github', authLimiter, authController.githubLogin);
+authRouter.get('/github/callback', authLimiter, authController.githubCallback);

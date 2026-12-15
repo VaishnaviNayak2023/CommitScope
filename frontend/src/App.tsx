@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '@/context/AuthContext';
+import { LanguageProvider } from '@/i18n/LanguageContext';
 import { useTheme } from '@/hooks/useTheme';
 import { AppShell } from '@/components/layout/AppShell';
 import { AuthLayout } from '@/components/layout/AuthLayout';
@@ -34,6 +35,15 @@ const Settings = lazy(() =>
   import('@/pages/Settings').then((module) => ({ default: module.Settings })),
 );
 const NotFound = lazy(() => import('@/pages/NotFound').then((module) => ({ default: module.NotFound })));
+const OrganizationHome = lazy(() =>
+  import('@/pages/Organization').then((module) => ({ default: module.OrganizationHome })),
+);
+const OrganizationPage = lazy(() =>
+  import('@/pages/Organization').then((module) => ({ default: module.OrganizationPage })),
+);
+const SnapshotPage = lazy(() =>
+  import('@/pages/Snapshot').then((module) => ({ default: module.SnapshotPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -95,6 +105,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <LanguageProvider>
         <AuthProvider>
           <ErrorBoundary>
             <Suspense fallback={<FullPageSpinner label="Loading page…" />}>
@@ -103,6 +114,9 @@ export function App() {
                 <Route index element={<Home />} />
                 <Route path="dashboard" element={<DashboardHub />} />
                 <Route path="compare" element={<Compare />} />
+                <Route path="org" element={<OrganizationHome />} />
+                <Route path="org/:org" element={<OrganizationPage />} />
+                <Route path="snapshots/:snapshotId" element={<SnapshotPage />} />
                 <Route path="u/:username" element={<Dashboard />} />
                 <Route path="u/:username/repositories" element={<Repositories />} />
                 <Route path="u/:username/languages" element={<Languages />} />
@@ -122,6 +136,7 @@ export function App() {
             <AppToaster />
           </ErrorBoundary>
         </AuthProvider>
+        </LanguageProvider>
       </BrowserRouter>
     </QueryClientProvider>
   );
