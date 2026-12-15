@@ -1,6 +1,9 @@
 # GitHub Profile Analyzer — Developer Insights Platform
 
-**Live:** Frontend <https://commitscope-web.vercel.app> · API <https://commitscope-api.onrender.com/api/health> · Repo <https://github.com/VaishnaviNayak2023/CommitScope>
+**Live:** 
+· Frontend <https://commitscope-web.vercel.app> 
+· API <https://commitscope-api.onrender.com/api/health> 
+· Repo <https://github.com/VaishnaviNayak2023/CommitScope>
 
 A full-stack application that turns **live public GitHub data** into a transparent developer profile: repositories, language distribution, recent public activity, explainable insights, side-by-side comparison, and downloadable reports.
 
