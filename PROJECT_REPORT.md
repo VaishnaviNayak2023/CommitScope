@@ -331,7 +331,7 @@ All items previously listed as future work are now implemented:
 - **Internationalization** — lightweight typed i18n (EN/ES/HI) covering navigation, landing page, auth pages, footer, and organization/snapshot headings, with browser-language detection, `localStorage` persistence, and a navbar switcher. Locale parity is enforced by unit tests. Detailed analytics prose remains English.
 - **End-to-end browser tests** — Playwright suite (8 tests) wired into CI after installing Chromium.
 
-Remaining deployment step (not code): publish the repository to GitHub (`https://github.com/VaishnaviNayak2023/CommitScope.git`) so CI runs remotely, then deploy the frontend (Vercel) and backend (Render blueprint included) with the secrets described in `DEPLOYMENT.md`. Both steps require provider-account credentials that are not available in the development environment.
+Remaining deployment step (not code): the repository is published at <https://github.com/VaishnaviNayak2023/CommitScope.git> and GitHub Actions CI (including Playwright E2E) passes on `main`. Deploying to a live URL still requires provider accounts: import the repo into Vercel (frontend, root `frontend`) and Render (backend blueprint `render.yaml`) with the secrets described in `DEPLOYMENT.md` §14 — no Vercel/Render credentials or CLIs are available in the development environment.
 
 ---
 
